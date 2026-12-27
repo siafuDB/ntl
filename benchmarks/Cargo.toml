@@ -3,6 +3,7 @@ name = "ntl-benchmarks"
 description = "Performance benchmarks for the Neural Transfer Layer"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish = false
 
