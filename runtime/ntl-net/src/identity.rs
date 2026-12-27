@@ -48,7 +48,11 @@ impl Identity {
                 return Ok(identity);
             }
             (None, None) => {}
-            _ => return Err(IdentityError::Malformed("incomplete stored identity".into())),
+            _ => {
+                return Err(IdentityError::Malformed(
+                    "incomplete stored identity".into(),
+                ));
+            }
         }
 
         // A fresh identity. Use the OS CSPRNG: the statistical generator used
@@ -154,7 +158,7 @@ mod tests {
         assert!(Identity::load_or_create(&store).is_err());
         store.put_meta(NODE_ID_KEY, &id.0).expect("id");
         assert!(Identity::load_or_create(&store).is_err());
-        assert_eq!(store.get_meta(NODE_ID_KEY).expect("id"), Some(id.0.to_vec()));
+        assert_eq!(store.get_meta(NODE_ID_KEY).expect("id"), Some(id.0));
     }
 
     #[test]
