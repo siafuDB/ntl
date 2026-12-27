@@ -10,7 +10,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ntl_core::crypto::{ClassicalModule, PrivateKey, PublicKey, node_id_from_public_key};
+use ntl_core::crypto::{HybridModule, PrivateKey, PublicKey, node_id_from_public_key};
 use ntl_core::signal::{NodeId, Signal, SignalType};
 use ntl_core::store::MemoryStore;
 use ntl_core::{NodeConfig, NodeStore};
@@ -22,7 +22,7 @@ use tokio::sync::mpsc;
 /// reproduce.
 fn keys(seed: u8) -> (PublicKey, PrivateKey, NodeId) {
     let (public, private) =
-        ClassicalModule::keypair_from_seed(&[seed; 32]).expect("keypair from seed");
+        HybridModule::keypair_from_seed(&[seed; 32]).expect("keypair from seed");
     let node_id = node_id_from_public_key(&public);
     (public, private, node_id)
 }
@@ -77,11 +77,11 @@ impl RawPeer {
         let mut hello = Signal::discovery()
             .with_payload(serde_json::json!({
                 "public_key": public.0,
-                "module": ClassicalModule::ID,
+                "module": HybridModule::ID,
                 "challenge": challenge,
             }))
             .build_unsigned(node_id.clone());
-        ntl_core::crypto::sign_signal(&ClassicalModule, &mut hello, &private).expect("sign hello");
+        ntl_core::crypto::sign_signal(&HybridModule, &mut hello, &private).expect("sign hello");
         ntl_net::frame::write_signal(&mut stream, &hello)
             .await
             .expect("write hello");
@@ -103,7 +103,7 @@ impl RawPeer {
         let mut proof = Signal::discovery()
             .with_payload(serde_json::json!({ "proof_for": their_challenge }))
             .build_unsigned(node_id.clone());
-        ntl_core::crypto::sign_signal(&ClassicalModule, &mut proof, &private).expect("sign proof");
+        ntl_core::crypto::sign_signal(&HybridModule, &mut proof, &private).expect("sign proof");
         ntl_net::frame::write_signal(&mut stream, &proof)
             .await
             .expect("write proof");
@@ -171,7 +171,7 @@ async fn a_signal_from_an_unknown_origin_is_dropped_rather_than_processed() {
     // Signed correctly by the ghost. Even a *valid* signature is unusable
     // without the key, so the node must drop it: accepting it would mean
     // accepting the forged case too.
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut relayed, &ghost_private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut relayed, &ghost_private).expect("sign");
     peer.send(&relayed).await;
 
     let seen = drain(&mut events, Duration::from_millis(400)).await;
@@ -214,7 +214,7 @@ async fn a_forged_signature_from_a_known_peer_is_dropped_and_penalised() {
     let mut forged = Signal::data("forged")
         .with_weight(0.6)
         .build_unsigned(peer.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut forged, &peer.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut forged, &peer.private).expect("sign");
     // Corrupt the payload after signing: the signature now belongs to a
     // different body.
     forged.payload = serde_json::json!({ "tampered": true });
@@ -256,7 +256,7 @@ async fn a_signal_from_the_connected_peer_is_accepted() {
     let mut good = Signal::data("hello")
         .with_weight(0.9)
         .build_unsigned(peer.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut good, &peer.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut good, &peer.private).expect("sign");
     peer.send(&good).await;
 
     let seen = drain(&mut events, Duration::from_millis(1_500)).await;
@@ -290,7 +290,7 @@ async fn an_expired_ttl_is_refused_and_reported_not_silently_dropped() {
         .with_ttl(0)
         .acknowledged()
         .build_unsigned(peer.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut expired, &peer.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut expired, &peer.private).expect("sign");
     peer.send(&expired).await;
 
     let seen = drain(&mut events, Duration::from_millis(500)).await;
@@ -336,7 +336,7 @@ async fn inflated_headers_are_clamped_not_dropped() {
     let mut inflated = Signal::data("inflated")
         .with_weight(0.5)
         .build_unsigned(peer.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut inflated, &peer.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut inflated, &peer.private).expect("sign");
     // Edited after signing, exactly as a relay would.
     inflated.weight = 9.0;
     inflated.ttl = 60_000;
@@ -392,7 +392,7 @@ async fn a_non_finite_weight_is_malformed() {
     let mut bad = Signal::data("nan")
         .with_weight(0.5)
         .build_unsigned(peer.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut bad, &peer.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut bad, &peer.private).expect("sign");
     bad.weight = f32::NAN;
     peer.send(&bad).await;
 
@@ -429,7 +429,7 @@ async fn five_signature_failures_prune_the_synapse() {
             .with_weight(0.4)
             .with_payload(serde_json::json!({ "n": i }))
             .build_unsigned(peer.node_id.clone());
-        ntl_core::crypto::sign_signal(&ClassicalModule, &mut forged, &peer.private).expect("sign");
+        ntl_core::crypto::sign_signal(&HybridModule, &mut forged, &peer.private).expect("sign");
         // Corrupt after signing, so the signature belongs to a different body.
         forged.payload = serde_json::json!({ "tampered": i });
         // A dead socket after the prune is expected, so ignore write errors.
@@ -528,7 +528,7 @@ async fn every_signal_a_batch_releases_is_handled_not_only_the_arrival() {
             .with_weight(weight)
             .with_payload(serde_json::json!({ "n": i }))
             .build_unsigned(peer.node_id.clone());
-        ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &peer.private).expect("sign");
+        ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &peer.private).expect("sign");
         peer.send(&signal).await;
         sent.push(signal.id);
         // Serialise arrivals so the batch composition is deterministic.
@@ -577,7 +577,7 @@ async fn a_signal_released_by_the_latency_guard_is_still_forwarded() {
     let mut signal = Signal::data("relayed-onward")
         .with_weight(0.9)
         .build_unsigned(sender.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &sender.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &sender.private).expect("sign");
     sender.send(&signal).await;
 
     let seen = drain(&mut events, Duration::from_millis(2_000)).await;
@@ -749,11 +749,11 @@ async fn a_proof_that_echoes_the_wrong_challenge_is_refused() {
     let mut hello = Signal::discovery()
         .with_payload(serde_json::json!({
             "public_key": public.0,
-            "module": ClassicalModule::ID,
+            "module": HybridModule::ID,
             "challenge": vec![7u8; 32],
         }))
         .build_unsigned(node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut hello, &private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut hello, &private).expect("sign");
     ntl_net::frame::write_signal(&mut stream, &hello)
         .await
         .expect("write hello");
@@ -766,7 +766,7 @@ async fn a_proof_that_echoes_the_wrong_challenge_is_refused() {
     let mut proof = Signal::discovery()
         .with_payload(serde_json::json!({ "proof_for": vec![9u8; 32] }))
         .build_unsigned(node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut proof, &private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut proof, &private).expect("sign");
     ntl_net::frame::write_signal(&mut stream, &proof)
         .await
         .expect("write proof");
@@ -810,7 +810,7 @@ async fn a_second_connection_does_not_displace_a_live_session() {
     let mut signal = Signal::data("still-here")
         .with_weight(0.9)
         .build_unsigned(first.node_id.clone());
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &first.private).expect("sign");
+    ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &first.private).expect("sign");
     first.send(&signal).await;
     drop(second);
 }

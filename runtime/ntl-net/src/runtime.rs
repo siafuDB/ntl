@@ -9,7 +9,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ntl_core::crypto::{ClassicalModule, PublicKey};
+use ntl_core::crypto::{HybridModule, PublicKey};
 use ntl_core::delivery::Receipt;
 use ntl_core::signal::{NodeId, Signal, SignalBuilder, SignalType};
 use ntl_core::{Node, NodeConfig, NodeStore};
@@ -191,6 +191,9 @@ impl Runtime {
         store: Arc<dyn NodeStore>,
         config: RuntimeConfig,
     ) -> Result<(Self, mpsc::Receiver<Event>), RuntimeError> {
+        if config.node.crypto_module != HybridModule::ID {
+            return Err(RuntimeError::Crypto("runtime requires hybrid-v1".into()));
+        }
         store
             .migrate()
             .map_err(|e| RuntimeError::Store(e.to_string()))?;
@@ -350,7 +353,7 @@ impl Runtime {
             .node
             .emit(builder)
             .map_err(|e| RuntimeError::Node(e.to_string()))?;
-        ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &self.identity.private)
+        ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &self.identity.private)
             .map_err(|e| RuntimeError::Crypto(e.to_string()))?;
 
         self.route(&signal).await?;
@@ -608,7 +611,7 @@ async fn write_handshake_frame(
     let mut signal = node
         .emit(Signal::discovery().with_payload(payload))
         .map_err(|e| RuntimeError::Node(e.to_string()))?;
-    ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &identity.private)
+    ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &identity.private)
         .map_err(|e| RuntimeError::Crypto(e.to_string()))?;
     let mut guard = writer.lock().await;
     frame::write_signal(&mut *guard, &signal)
@@ -643,7 +646,7 @@ fn verify_handshake_frame(
             "the {what} came from a different identity than the hello"
         )));
     }
-    if !ntl_core::crypto::verify_signal(&ClassicalModule, signal, key)
+    if !ntl_core::crypto::verify_signal(&HybridModule, signal, key)
         .map_err(|e| RuntimeError::Crypto(e.to_string()))?
     {
         return Err(RuntimeError::Handshake(format!(
@@ -696,7 +699,7 @@ async fn handshake(
         identity,
         serde_json::json!({
             "public_key": identity.public.0,
-            "module": ClassicalModule::ID,
+            "module": HybridModule::ID,
             "challenge": challenge,
         }),
     )
@@ -704,6 +707,9 @@ async fn handshake(
 
     let their_hello = read_handshake_frame(reader, "hello").await?;
 
+    if their_hello.payload.get("module").and_then(|v| v.as_str()) != Some(HybridModule::ID) {
+        return Err(RuntimeError::Handshake("expected hybrid-v1".into()));
+    }
     let public_key = PublicKey(payload_bytes(&their_hello, "public_key")?);
 
     // The claimed identity must match the key that signed the handshake.
@@ -806,11 +812,6 @@ async fn read_loop(
         //     one for a signal we have not verified means an attacker chooses
         //     when this node emits traffic and to whom.
         //
-        // An Ed25519 verification is tens of microseconds against a frame that
-        // has already been read off the socket, so the work Rule 5 is trying to
-        // avoid is small next to either of those. Raised on the PR as a spec
-        // amendment rather than settled here.
-        //
         // The origin's key is known for a direct peer, and also for a relayed
         // signal whose origin we happen to have a session with.
         let origin_key = if signal.origin == peer.node_id {
@@ -845,7 +846,7 @@ async fn read_loop(
             continue;
         };
 
-        let ok = ntl_core::crypto::verify_signal(&ClassicalModule, &signal, &key).unwrap_or(false);
+        let ok = ntl_core::crypto::verify_signal(&HybridModule, &signal, &key).unwrap_or(false);
         if !ok {
             let mut pruned = false;
             if let Ok(Some(record)) = node.store().synapse_for_peer(&peer.node_id)
@@ -1229,7 +1230,7 @@ async fn send_receipt_to(
     let Ok(mut signal) = node.emit(Signal::receipt(receipt, origin.clone())) else {
         return false;
     };
-    if ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &identity.private).is_err() {
+    if ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &identity.private).is_err() {
         return false;
     }
     let guard = sessions.read().await;
@@ -1252,7 +1253,7 @@ async fn send_receipt(
     let Ok(mut signal) = node.emit(Signal::receipt(receipt, origin.clone())) else {
         return;
     };
-    if ntl_core::crypto::sign_signal(&ClassicalModule, &mut signal, &identity.private).is_err() {
+    if ntl_core::crypto::sign_signal(&HybridModule, &mut signal, &identity.private).is_err() {
         return;
     }
 

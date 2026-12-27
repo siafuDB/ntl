@@ -54,12 +54,14 @@ Priority order for module selection:
 
 | Module ID      | Algorithms                               | Status      | In the reference implementation    |
 | -------------- | ---------------------------------------- | ----------- | ---------------------------------- |
-| `classical-v1` | Ed25519 + X25519 + AES-256-GCM + BLAKE3  | REQUIRED    | **Yes** — signing and verification |
+| `classical-v1` | Ed25519 + X25519 + AES-256-GCM + BLAKE3  | OFFLINE     | **Yes** — signing and verification |
 | `pq-v1`        | Withdrawn (was pre-standard Dilithium + Kyber) | -     | No                                 |
-| `hybrid-v1`    | Ed25519 + ML-DSA-65 (FIPS 204) signatures; X25519 + ML-KEM-768 (FIPS 203) key agreement; BLAKE3 | RECOMMENDED | **Yes** — behind the `pq-crypto` feature |
+| `hybrid-v1`    | Ed25519 + ML-DSA-65 (FIPS 204) signatures; X25519 + ML-KEM-768 (FIPS 203) key agreement; BLAKE3 | REQUIRED    | **Yes** — behind the `pq-crypto` feature |
 
-An implementation MUST provide `classical-v1` — it is the floor that makes two
-arbitrary nodes able to negotiate anything at all.
+Online nodes MUST use `hybrid-v1` for handshake and signal signatures.
+Both components MUST verify. Reject missing or different module identifiers.
+The reference runtime does not negotiate payload encryption. Existing
+classical identities require explicit migration before joining the network.
 
 <Warning>
 `pq-v1` was specified against the pre-standard Kyber and Dilithium drafts, whose

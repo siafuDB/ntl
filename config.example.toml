@@ -1,12 +1,9 @@
 # NTL Node Configuration
 # https://openntl.org/guides/quickstart
 
-# The crypto module. Only "classical-v1" (Ed25519 signing, X25519 key
-# agreement) exists today, and a config naming anything else is refused at
-# load rather than ignored. Post-quantum and hybrid modules are the point of
-# the pluggable interface, but neither has shipped — see
-# https://openntl.org/spec/crypto-interface
-crypto_module = "classical-v1"
+# Online nodes require both Ed25519 and ML-DSA-65 signatures.
+# Migrate existing identities explicitly before upgrading.
+crypto_module = "hybrid-v1"
 
 [network]
 bootstrap_nodes = [

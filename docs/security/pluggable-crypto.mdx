@@ -55,60 +55,16 @@ trait CryptoModule: Send + Sync {
 }
 ```
 
-## Default Implementation
+## Online nodes
 
-NTL ships with a default `PostQuantumModule` that uses:
+Set `crypto_module = "hybrid-v1"` at the top of the configuration file.
+The default runtime signs handshake frames and signals with Ed25519 and
+ML-DSA-65. Both signatures must verify. A missing or different peer module
+ends the handshake. Signatures do not encrypt the connection or its payloads.
 
-| Operation    | Algorithm               | Standard |
-| ------------ | ----------------------- | -------- |
-| Signatures   | ML-DSA-65 (FIPS 204) + Ed25519 | NIST PQC |
-| Key Exchange | ML-KEM-768 (FIPS 203) + X25519 | NIST PQC |
-| Encryption   | AES-256-GCM (symmetric) | NIST     |
-| Hashing      | BLAKE3                  | —        |
+## Upgrade boundary
 
-These are the current NIST Post-Quantum Cryptography standards. When they're superseded, a new module is published — the protocol doesn't change.
-
-<Warning>
-  `hybrid-v1` (Ed25519 + ML-DSA-65 signatures, X25519 + ML-KEM-768 key agreement,
-  BLAKE3) is available behind the `pq-crypto` feature. `classical-v1` — Ed25519,
-  X25519, BLAKE3 — remains the default. `pq-v1`, the earlier pre-standard
-  Kyber/Dilithium module, is withdrawn. See
-  [spec/crypto-interface](/spec/crypto-interface) for the full status table.
-
-A node configured for a module this build cannot provide **fails to start**,
-naming the modules it does support. It does not silently fall back: an
-operator who asked for post-quantum signing and got Ed25519 has been told the
-opposite of the truth about their deployment's confidentiality horizon.
-
-</Warning>
-
-## Swapping Modules
-
-`crypto_module` is a top-level field, not a `[crypto]` table:
-
-```toml
-crypto_module = "classical-v1"   # the default
-# crypto_module = "hybrid-v1"    # post-quantum hybrid; needs the pq-crypto feature
-```
-
-Nodes negotiate crypto modules during the synapse handshake. If two nodes
-support different modules they fall back to the highest common module, or
-refuse the synapse.
-
-## Hybrid Mode
-
-<Note>
-  Design, not shipped. `hybrid-v1` is specified; no implementation provides it
-  yet.
-</Note>
-
-The intent is that during the transition period a **hybrid mode** signs and encrypts with both classical and post-quantum algorithms. This provides backward compatibility with systems that don't yet support PQ crypto while maintaining quantum resistance.
-
-```rust
-// Hybrid signature: valid if EITHER scheme verifies
-// (protects against implementation bugs in new PQ schemes)
-HybridSignature {
-    classical: Ed25519Signature,
-    post_quantum: DilithiumSignature,
-}
-```
+An existing classical node ID cannot be reused as a hybrid identity. Keep
+the original store intact. Migration requires an explicit identity transition
+and reauthorisation by peers. The runtime refuses mismatched or incomplete
+records. Never delete stored keys to make startup succeed.
