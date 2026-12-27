@@ -32,11 +32,23 @@ impl Identity {
     /// Returns an error if the store is unavailable or the stored seed is
     /// malformed.
     pub fn load_or_create(store: &dyn NodeStore) -> Result<Self, IdentityError> {
-        if let Some(seed) = store
-            .get_meta(SEED_KEY)
-            .map_err(|e| IdentityError::Store(e.to_string()))?
-        {
-            return Self::from_seed(&seed);
+        let read = |key: &str| {
+            store
+                .get_meta(key)
+                .map_err(|e| IdentityError::Store(e.to_string()))
+        };
+        match (read(SEED_KEY)?, read(NODE_ID_KEY)?) {
+            (Some(seed), Some(saved)) => {
+                let identity = Self::from_seed(&seed)?;
+                if saved != identity.node_id.0 {
+                    return Err(IdentityError::Malformed(
+                        "stored node ID differs from hybrid-v1 identity, migration required".into(),
+                    ));
+                }
+                return Ok(identity);
+            }
+            (None, None) => {}
+            _ => return Err(IdentityError::Malformed("incomplete stored identity".into())),
         }
 
         // A fresh identity. Use the OS CSPRNG: the statistical generator used
@@ -65,7 +77,7 @@ impl Identity {
     /// # Errors
     /// Returns [`IdentityError::Malformed`] if the seed is the wrong length.
     pub fn from_seed(seed: &[u8]) -> Result<Self, IdentityError> {
-        let (public, private) = ntl_core::crypto::ClassicalModule::keypair_from_seed(seed)
+        let (public, private) = ntl_core::crypto::HybridModule::keypair_from_seed(seed)
             .map_err(|e| IdentityError::Malformed(e.to_string()))?;
         let node_id = node_id_from_public_key(&public);
         Ok(Self {
@@ -133,6 +145,19 @@ mod tests {
     }
 
     #[test]
+    fn legacy_identity_is_never_silently_replaced() {
+        let store = MemoryStore::new();
+        let seed = [17; 32];
+        let (key, _) = ntl_core::crypto::ClassicalModule::keypair_from_seed(&seed).expect("key");
+        let id = node_id_from_public_key(&key);
+        store.put_meta(SEED_KEY, &seed).expect("seed");
+        assert!(Identity::load_or_create(&store).is_err());
+        store.put_meta(NODE_ID_KEY, &id.0).expect("id");
+        assert!(Identity::load_or_create(&store).is_err());
+        assert_eq!(store.get_meta(NODE_ID_KEY).expect("id"), Some(id.0.to_vec()));
+    }
+
+    #[test]
     fn a_malformed_seed_is_rejected() {
         assert!(Identity::from_seed(&[0u8; 8]).is_err());
     }
@@ -146,14 +171,14 @@ mod tests {
             .build_unsigned(identity.node_id.clone());
 
         ntl_core::crypto::sign_signal(
-            &ntl_core::crypto::ClassicalModule,
+            &ntl_core::crypto::HybridModule,
             &mut signal,
             &identity.private,
         )
         .expect("sign");
         assert!(
             ntl_core::crypto::verify_signal(
-                &ntl_core::crypto::ClassicalModule,
+                &ntl_core::crypto::HybridModule,
                 &signal,
                 &identity.public
             )

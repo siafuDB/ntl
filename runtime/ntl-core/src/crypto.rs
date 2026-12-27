@@ -18,8 +18,6 @@ use crate::Result;
 #[must_use]
 pub fn supported_modules() -> &'static [&'static str] {
     &[
-        #[cfg(feature = "classical-crypto")]
-        "classical-v1",
         #[cfg(feature = "pq-crypto")]
         "hybrid-v1",
     ]
@@ -135,14 +133,7 @@ pub fn node_id_from_public_key(key: &PublicKey) -> crate::signal::NodeId {
 
 /// Ed25519 signing and X25519 key exchange.
 ///
-/// Available under the `classical-crypto` feature. This is the module the
-/// reference implementation uses today: it is small, fast, and pure Rust, so
-/// it works on every target `ntl-core` builds for.
-///
-/// It is **not** post-quantum. A deployment with a long confidentiality
-/// horizon should prefer a PQ module once one ships; see
-/// [spec/crypto-interface](https://openntl.org/spec/crypto-interface). The
-/// point of the trait is that this choice is not baked into the protocol.
+/// Available under `classical-crypto` for offline compatibility only.
 #[cfg(feature = "classical-crypto")]
 pub struct ClassicalModule;
 

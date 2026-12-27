@@ -44,7 +44,7 @@ pub struct NodeConfig {
 /// error instead of a deserialization failure.
 fn default_crypto_module() -> String {
     crate::crypto::default_module()
-        .unwrap_or("classical-v1")
+        .unwrap_or("hybrid-v1")
         .to_string()
 }
 
@@ -160,12 +160,15 @@ impl NodeConfig {
             .validate(self.retry.required_dedup_secs())?;
         // A crypto module this build cannot provide must fail loudly. The
         // alternative is a node that reports one algorithm and uses another.
+        if self.crypto_module == "classical-v1" {
+            return Err("crypto_module requires hybrid-v1 for online nodes".to_string());
+        }
         if !crate::crypto::supported_modules().contains(&self.crypto_module.as_str()) {
             let supported = crate::crypto::supported_modules();
             return Err(if supported.is_empty() {
                 format!(
                     "crypto_module is {:?}, but this build has no crypto module \
-                     compiled in. Enable the `classical-crypto` feature.",
+                     compiled in. Enable the `pq-crypto` feature.",
                     self.crypto_module
                 )
             } else {
@@ -230,14 +233,14 @@ mod tests {
         // does not is worse than no option.
         let mut config = NodeConfig::default();
         assert_eq!(
-            config.crypto_module, "classical-v1",
+            config.crypto_module, "hybrid-v1",
             "the default must name what the build actually uses"
         );
         config.validate().expect("the default must validate");
 
         // `hybrid-v1` is supported under `pq-crypto`; `pq-v1` (the withdrawn
         // pre-standard Kyber/Dilithium name) never is.
-        for bogus in ["pq-v1", "", "CLASSICAL-V1", "HYBRID-V1"] {
+        for bogus in ["classical-v1", "pq-v1", "", "CLASSICAL-V1", "HYBRID-V1"] {
             config.crypto_module = bogus.to_string();
             let err = config
                 .validate()
@@ -247,7 +250,7 @@ mod tests {
                 "the error must name the field, got {err:?}"
             );
             assert!(
-                err.contains("classical-v1"),
+                err.contains("hybrid-v1"),
                 "the error must say what is supported, got {err:?}"
             );
         }
@@ -267,7 +270,7 @@ mod tests {
             .validate()
             .expect("the example config must pass validation");
         assert_eq!(
-            parsed.crypto_module, "classical-v1",
+            parsed.crypto_module, "hybrid-v1",
             "the example must name a module that exists"
         );
     }
