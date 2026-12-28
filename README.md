@@ -6,17 +6,17 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Spec Version](https://img.shields.io/badge/spec-beta__0.0.0-blue.svg)](https://openntl.org/spec/overview)
 [![npm](https://img.shields.io/badge/npm-%40bundu%2Fntl--cli-red.svg)](https://www.npmjs.com/package/@bundu/ntl-cli)
-![Rust](<https://img.shields.io/badge/Rust-1.89+_(2024_edition)-000000?logo=rust&logoColor=white>)
+![Rust](<https://img.shields.io/badge/Rust-1.100+_(2024_edition)-000000?logo=rust&logoColor=white>)
 
 **Version:** 0.2.0-beta.1 (spec `beta_0.0.0`) | **Docs:** [openntl.org](https://openntl.org) | **CLI:** [`@bundu/ntl-cli`](https://www.npmjs.com/package/@bundu/ntl-cli) | **Licence:** Apache 2.0
 
 ---
 
-NTL is an open source data transfer layer that replaces the request-response paradigm of traditional APIs with neural signal propagation. Built for the age of AI, Web3, and quantum computing.
+NTL is an open source data transfer layer that replaces the request-response paradigm of traditional APIs with neural signal propagation. Built for a world beyond Web3, with local agency and post-quantum readiness.
 
 The Rust reference implementation is a Cargo workspace of twelve members,
 all at `0.2.0-beta.1`, all Apache 2.0, all with `unsafe_code = "forbid"` at
-the workspace root. `rust-version` is 1.89, edition 2024.
+the workspace root. `rust-version` is 1.100, edition 2024.
 
 ## Why NTL?
 
@@ -28,7 +28,7 @@ NTL introduces:
 - **Synapses** instead of connections — persistent channels that strengthen with use
 - **Activation thresholds** instead of rate limiting — intelligent, adaptive flow control
 - **Emergent routing** instead of endpoint registries — the network self-organizes
-- **Pluggable cryptography** — post-quantum ready, no hardcoded schemes
+- **Hybrid cryptography** — current runtime source requires hybrid-v1 network identity and signed signals; published packages need separate qualification
 
 ## Architecture
 
@@ -146,8 +146,8 @@ threat model, delivery semantics, and storage interface.
 What runs today: two nodes form a synapse over loopback, exchange signed
 signals, return receipts, and the routing weights change in response. See the
 [roadmap](https://openntl.org/governance/roadmap) for what is not built yet —
-notably QUIC transport, post-quantum crypto modules, and a public test
-network.
+notably QUIC transport, explicit legacy identity migration, published hybrid-runtime
+qualification, and a public test network.
 
 ## Contributing
 

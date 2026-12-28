@@ -5,6 +5,7 @@ on:
     # staging is the live beta (nyuchi/.github#80); it gets the same checks.
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 env:
@@ -49,18 +50,18 @@ jobs:
       # MSRV that nothing builds against is a claim, not a guarantee: every
       # `stable`-only job passes while a newly-used API silently raises the real
       # floor, and the first person to find out is a user on an older toolchain.
-      - uses: dtolnay/rust-toolchain@d92bbbb03544f480ed5c7ba4b54020e4ed2c4f65 # 1.89 branch, pinned by SHA
+      - uses: dtolnay/rust-toolchain@fb72c7dba8678c49f2203198a77b99871dcab9f6  # 1.100.0
       - uses: Swatinem/rust-cache@v2
       - name: The declared MSRV still builds the workspace
-        run: cargo check --workspace --all-features
+        run: cargo +1.100.0 check --workspace --all-features
       - name: Cargo.toml still declares the version this job pins
         # Catches the other half of the drift: bumping rust-version without
         # bumping this job, which would leave CI testing a floor we no longer
         # claim.
         run: |
           declared=$(grep -m1 '^rust-version' Cargo.toml | cut -d'"' -f2)
-          if [ "$declared" != "1.89" ]; then
-            echo "::error::Cargo.toml says rust-version = \"$declared\" but this job pins 1.89 — update both"
+          if [ "$declared" != "1.100" ]; then
+            echo "::error::Cargo.toml says rust-version = \"$declared\" but this job pins 1.100.0 — update both"
             exit 1
           fi
 

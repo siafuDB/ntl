@@ -2,6 +2,7 @@
 name = "ntl-adapter-web2"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 # Not published: this crate is a placeholder — one doc comment, no
 # implementation. crates.io names are global and unscoped, and a crate
