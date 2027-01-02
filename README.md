@@ -12,7 +12,7 @@
 
 ---
 
-NTL is an open source data transfer layer that replaces the request-response paradigm of traditional APIs with neural signal propagation. Built for a world beyond Web3, with local agency and post-quantum readiness.
+NTL is an open source data transfer layer that replaces the request-response paradigm of traditional APIs with neural signal propagation. Built so that your data stays yours, with local agency and post-quantum readiness.
 
 The Rust reference implementation is a Cargo workspace of twelve members,
 all at `0.2.0-beta.1`, all Apache 2.0, all with `unsafe_code = "forbid"` at
@@ -118,7 +118,7 @@ ntl/
 │   └── ntl-edge/       # Edge node (lightweight, SQLite by default)
 ├── adapters/           # Protocol adapters
 │   ├── web2/           # HTTP, WebSocket, gRPC, GraphQL
-│   ├── web3/           # EVM chains, DID, tokens
+│   ├── web3/           # EVM chains and decentralised identity (not built yet)
 │   └── legacy/         # REST/SOAP wrapper
 ├── mcp/                # MCP servers
 │   └── ntl-postgres-mcp-server/  # Postgres MCP on Workers — also a template
@@ -177,16 +177,16 @@ NTL is storage-agnostic and depends on none of these. They are listed because
 several are natural companions, and because the Foundation's projects are
 designed to compose.
 
-| Project                                                                                  | What it is                                                                            | Relationship to NTL        |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------- |
-| [SiafuDB](https://siafudb.org) ([`siafuDB/siafudb`](https://github.com/siafuDB/siafudb)) | Embedded property graph database for device, edge, and Web3; pure Rust, offline-first | One storage backend option |
-| [SiafuDB-Kuzu](https://github.com/siafuDB/siafudb-kuzu)                                  | The C++ engine fork: Cypher, vector search, WASM                                      | One storage backend option |
-| [Mzizi](https://mzizi.dev)                                                               | Open architecture and design system — a Bundu Foundation project, operated by Nyuchi  | Candidate application      |
-| [Mukoko](https://mukoko.com)                                                             | Application platform                                                                  | Application built on NTL   |
+| Project                                                                                  | What it is                                                                           | Relationship to NTL        |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------- |
+| [SiafuDB](https://siafudb.org) ([`siafuDB/siafudb`](https://github.com/siafuDB/siafudb)) | Embedded property graph database for devices, browsers, and the edge; pure Rust      | One storage backend option |
+| [SiafuDB-Kuzu](https://github.com/siafuDB/siafudb-kuzu)                                  | Retired reference copy of the KuzuDB C++ engine                                      | None: kept for reference   |
+| [Mzizi](https://mzizi.dev)                                                               | Open architecture and design system — a Bundu Foundation project, operated by Nyuchi | Candidate application      |
+| [Mukoko](https://mukoko.com)                                                             | Application platform                                                                 | Application built on NTL   |
 
-Nyuchi Honeycomb (decentralised storage for Web3 pods) and Harare Metro
-(public-transport routing) are named in Foundation ecosystem copy but have
-no public repository yet, so they are not linked here.
+[Harare Metro](https://github.com/bundu-labs/harare-metro) is the Foundation's
+public-transport routing project. Nyuchi Honeycomb (distributed storage for
+personal data) has no public repository yet, so it is not linked here.
 
 ## License
 
